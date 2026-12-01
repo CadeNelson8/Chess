@@ -138,7 +138,10 @@ public class ChessUI {
             try {
                 UserData user = new UserData(inputs[1], inputs[2], inputs[3]);
                 facade.executeRequest(user, "post", "/user", true);
+                UserData log = new UserData(inputs[1], inputs[2], null);
+                facade.executeRequest(log, "post", "/session", true);
                 System.out.println("Welcome to chess, "+user.username()+"!");
+                loggedIn = true;
             }
             catch (ResponseException e){
                 System.out.println(e.getMessage());

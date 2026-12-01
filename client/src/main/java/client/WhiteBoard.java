@@ -8,7 +8,7 @@ public class WhiteBoard {
     public static void main(String[] args) {
         var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
 
-        whiteBoard();
+        blackBoard();
 
     }
 
@@ -18,8 +18,8 @@ public class WhiteBoard {
         printWhiteSquare("r");
         printBlackSquare("n");
         printWhiteSquare("b");
-        printBlackSquare("q");
-        printWhiteSquare("k");
+        printBlackSquare("k");
+        printWhiteSquare("q");
         printBlackSquare("b");
         printWhiteSquare("n");
         printBlackSquare("r");
@@ -46,9 +46,9 @@ public class WhiteBoard {
         edge(8);
         printBlackSquare("R");
         printWhiteSquare("N");
-        printBlackSquare("K");
-        printWhiteSquare("Q");
-        printBlackSquare("K");
+        printBlackSquare("B");
+        printWhiteSquare("K");
+        printBlackSquare("Q");
         printWhiteSquare("B");
         printBlackSquare("N");
         printWhiteSquare("R");
