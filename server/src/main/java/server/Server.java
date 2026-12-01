@@ -23,6 +23,7 @@ public class Server {
     private final UserService userService;
     private final Javalin javalin;
     private final GameService gameService;
+    private final WebSocketHandler webSocketHandler;
     SqlUserDataAccess sqlUserDA = new SqlUserDataAccess();
     SqlAuthDataAccess sqlAuth = new SqlAuthDataAccess();
     SqlGameDataAccess sqlGame = new SqlGameDataAccess();
@@ -36,7 +37,7 @@ public class Server {
         this.gameService = gameService;
         createDatabase();
         DatabaseManager.createDatabase();
-
+        webSocketHandler = new WebSocketHandler(new ConnectionManager());
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
             javalin.exception(Exception.class, this::exceptionHandler);
             javalin.delete("/db", this::clearDb);
@@ -46,9 +47,11 @@ public class Server {
             javalin.get("/game",this::listGames);
             javalin.post("/game",this::createGame);
             javalin.put("/game",this::joinGame);
-
-
-        // Register your endpoints and exception handlers here.
+            javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
 
     }
 

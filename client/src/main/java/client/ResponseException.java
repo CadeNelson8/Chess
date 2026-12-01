@@ -6,7 +6,17 @@ import java.util.Map;
 
 public class ResponseException extends RuntimeException {
 
+    public enum Code {
+        ServerError,
+        ClientError,
+        NotFound,
+    }
+
     public String message;
+
+    public ResponseException(Code code, String message) {
+        super(message);
+    }
 
     public ResponseException(String message) {
         super(message);
@@ -18,6 +28,8 @@ public class ResponseException extends RuntimeException {
         ResponseException exception = new ResponseException(mess);
         return exception;
     }
+
+
 
 
 }
