@@ -37,7 +37,7 @@ public class Server {
         this.gameService = gameService;
         createDatabase();
         DatabaseManager.createDatabase();
-        webSocketHandler = new WebSocketHandler(new ConnectionManager());
+        webSocketHandler = new WebSocketHandler(new ConnectionManager(), sqlAuth, sqlGame);
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
             javalin.exception(Exception.class, this::exceptionHandler);
             javalin.delete("/db", this::clearDb);

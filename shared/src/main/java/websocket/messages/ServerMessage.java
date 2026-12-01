@@ -1,5 +1,7 @@
 package websocket.messages;
 
+import com.google.gson.Gson;
+
 import java.util.Objects;
 
 /**
@@ -10,6 +12,11 @@ import java.util.Objects;
  */
 public class ServerMessage {
     ServerMessageType serverMessageType;
+    private static final Gson GSON = new Gson();
+
+    public String toJson() {
+        return GSON.toJson(this);
+    }
 
     public enum ServerMessageType {
         LOAD_GAME,

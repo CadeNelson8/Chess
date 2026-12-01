@@ -1,16 +1,26 @@
 package server;
 
 import com.google.gson.Gson;
+import dataaccess.sql.SqlAuthDataAccess;
+import dataaccess.sql.SqlGameDataAccess;
 import io.javalin.websocket.*;
 
+import model.GameData;
+import model.UserData;
+import websocket.commands.UserGameCommand;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.Notification;
-import websocket.messages.Action;
+import websocket.messages.ServerMessage;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     private final ConnectionManager connections;
+    private final SqlAuthDataAccess sqlAuthDataAccess;
+    private final SqlGameDataAccess sqlGameDataAccess;
 
-    public WebSocketHandler(ConnectionManager connections) {
+    public WebSocketHandler(ConnectionManager connections, SqlAuthDataAccess sqlAuthDataAccess, SqlGameDataAccess sqlGameDataAccess) {
         this.connections = connections;
+        this.sqlAuthDataAccess = sqlAuthDataAccess;
+        this.sqlGameDataAccess = sqlGameDataAccess;
     }
 
     @Override
@@ -22,32 +32,38 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
-        leave(new SessionConnection(ctx.session));
+        //leave(new SessionConnection(ctx.session));
     }
 
     @Override
     public void handleMessage(WsMessageContext ctx) {
-        Action action = new Gson().fromJson(ctx.message(), Action.class);
+        UserGameCommand action = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         var connection = new SessionConnection(ctx.session);
-        switch (action.type()) {
-            case ENTER -> enter(action.visitorName(), connection);
-            case EXIT -> leave(connection);
+        switch (action.getCommandType()) {
+            case CONNECT -> enter(action.getGameID(), action.getAuthToken(), connection);
+            //case MAKE_MOVE -> ;
+            //case RESIGN -> ;
+            //case LEAVE -> leave(connection);
         }
     }
 
-    private void enter(String visitorName, Connection connection) {
-        connections.add(connection, visitorName);
-        var message = String.format("% is in the game", visitorName);
-        var notification = new Notification(Notification.Type.ARRIVAL, message);
-        connections.broadcastAll(connection, notification);
+
+    private void enter(Integer gameID, String authToken, Connection connection) {
+        GameData game = sqlGameDataAccess.getGame(gameID);
+        //create load game class that inherits server message, same for notification message and error
+        LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game);
+        connections.tellRoot(connection, message);
+        String user = sqlAuthDataAccess.getUsername(authToken);
+        Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, user);
+
     }
 
-    private void leave(Connection connection) {
+    /*private void leave(Connection connection) {
         String visitorName = connections.remove(connection);
         if (visitorName != null) {
             var message = String.format("%s left the shop", visitorName);
             var notification = new Notification(Notification.Type.DEPARTURE, message);
             connections.broadcastAll(notification);
         }
-    }
+    }*/
 }

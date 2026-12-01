@@ -51,6 +51,34 @@ public class SqlGameDataAccess {
         }
     }
 
+
+
+    public GameData getGame(Integer gameID){
+        try (var conn = DatabaseManager.getConnection()) {
+            try(var preparedStatement = conn.prepareStatement("SELECT * FROM game WHERE id=?")) {
+                preparedStatement.setInt(1, gameID);
+                try(var rs = preparedStatement.executeQuery()){
+                    if(rs.next()){
+                        int id = rs.getInt("id");
+                        var whiteUsername = rs.getString("whiteUsername");
+                        var blackUsername = rs.getString("blackUsername");
+                        var gameName = rs.getString("gameName");
+                        var game = new Gson().fromJson(rs.getString("game"), ChessGame.class);
+                        var new_game = new GameData(id, whiteUsername, blackUsername, gameName, game);
+                        return new_game;
+                    }
+                    else{
+                        throw new DataAccessException("Invalid ID");
+                    }
+                }
+
+            }
+        }
+        catch(SQLException e){
+            throw new DataAccessException(e+"Update failed to get connection");
+        }
+    }
+
     public void add(GameData game){
         try (var conn = DatabaseManager.getConnection()) {
             try(var preparedStatement = conn.prepareStatement("INSERT INTO game (id,whiteUsername,blackUsername,gameName,game) VALUES(?,?,?,?,?)")) {
@@ -67,6 +95,8 @@ public class SqlGameDataAccess {
             throw new DataAccessException(e+"add failed to get connection");
         }
     }
+
+
 
     public GameData enterGame(int id){
         try (var conn = DatabaseManager.getConnection()) {
