@@ -50,12 +50,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
 
     private void enter(Integer gameID, String authToken, Connection connection) {
-        connections.add(connection, authToken);
         try{
             GameData game = sqlGameDataAccess.getGame(gameID);
+            connections.add(connection, authToken);
+            String user = sqlAuthDataAccess.getUsername(authToken);
             LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game);
             connections.tellRoot(connection, message);
-            String user = sqlAuthDataAccess.getUsername(authToken);
             String color = "";
             if(user.equalsIgnoreCase(game.whiteUsername())){
                 color = "white";
@@ -66,6 +66,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             String words = user+" joined the game as "+color;
             Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, words);
             connections.broadcastAll(connection, notice);
+
         }
         catch(Exception e){
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: Invalid game ID");

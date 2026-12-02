@@ -59,11 +59,13 @@ public class SqlAuthDataAccess {
             try (var preparedStatement = conn.prepareStatement("SELECT username FROM auth WHERE authToken = ?")) {
                 preparedStatement.setString(1, authToken);
                 try (var rs = preparedStatement.executeQuery()) {
-                    var username = "";
-                    while (rs.next()) {
-                        username = rs.getString("username");
+                    if(rs.next()){
+                        var username = rs.getString("username");
+                        return username;
                     }
-                    return username;
+                    else{
+                        throw new DataAccessException("Invalid ID");
+                    }
                 }
             }
         }
