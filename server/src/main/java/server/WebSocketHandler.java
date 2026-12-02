@@ -1,16 +1,17 @@
 package server;
 
 import com.google.gson.Gson;
+import dataaccess.UnauthorizedException;
 import dataaccess.sql.SqlAuthDataAccess;
 import dataaccess.sql.SqlGameDataAccess;
 import io.javalin.websocket.*;
 
 import model.GameData;
-import model.UserData;
 import websocket.commands.UserGameCommand;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.Notification;
 import websocket.messages.ServerMessage;
+import websocket.messages.Error;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     private final ConnectionManager connections;
@@ -49,13 +50,27 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
 
     private void enter(Integer gameID, String authToken, Connection connection) {
-        GameData game = sqlGameDataAccess.getGame(gameID);
-        //create load game class that inherits server message, same for notification message and error
-        LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game);
-        connections.tellRoot(connection, message);
-        String user = sqlAuthDataAccess.getUsername(authToken);
-        Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, user);
-
+        connections.add(connection, authToken);
+        try{
+            GameData game = sqlGameDataAccess.getGame(gameID);
+            LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game);
+            connections.tellRoot(connection, message);
+            String user = sqlAuthDataAccess.getUsername(authToken);
+            String color = "";
+            if(user.equalsIgnoreCase(game.whiteUsername())){
+                color = "white";
+            }
+            else if(user.equalsIgnoreCase(game.blackUsername())){
+                color = "black";
+            }
+            String words = user+" joined the game as "+color;
+            Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, words);
+            connections.broadcastAll(connection, notice);
+        }
+        catch(Exception e){
+            Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: Invalid game ID");
+            connections.tellRoot(connection, message);
+        }
     }
 
     /*private void leave(Connection connection) {

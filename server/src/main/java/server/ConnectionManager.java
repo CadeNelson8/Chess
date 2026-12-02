@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ConnectionManager {
-    private final Map<Connection, String> visitors = new ConcurrentHashMap<>();
+    private Map<Connection, String> visitors = new ConcurrentHashMap<>();
 
     public void add(Connection connection, String visitorName) {
         visitors.put(connection, visitorName);

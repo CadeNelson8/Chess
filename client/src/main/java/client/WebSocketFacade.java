@@ -6,6 +6,7 @@ import java.net.URISyntaxException;
 
 import com.google.gson.Gson;
 import jakarta.websocket.*;
+import websocket.messages.Notification;
 
 public class WebSocketFacade {
     Session session;
