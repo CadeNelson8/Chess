@@ -1,5 +1,7 @@
 package server;
 
+import chess.ChessGame;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import dataaccess.UnauthorizedException;
@@ -13,6 +15,8 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.Notification;
 import websocket.messages.ServerMessage;
 import websocket.messages.Error;
+
+import java.awt.*;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     private final ConnectionManager connections;
@@ -43,12 +47,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         var connection = new SessionConnection(ctx.session);
         switch (action.getCommandType()) {
             case CONNECT -> enter(action.getGameID(), action.getAuthToken(), connection);
-            case MAKE_MOVE -> makeMove(action.getGameID(), connection);
+            case MAKE_MOVE -> makeMove(action.getGameID(), action.getAuthToken(), connection, action.getMove());
             case RESIGN -> resign(action.getGameID(), action.getAuthToken(), connection);
             case LEAVE -> leave(connection);
         }
     }
-
 
     private void enter(Integer gameID, String authToken, Connection connection) {
         try{
@@ -75,16 +78,47 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    public void makeMove(Integer gameID, Connection connection){
+    public void makeMove(Integer gameID, String authToken, Connection connection, ChessMove move){
         try{
-            GameData game = sqlGameDataAccess.getGame(gameID);
+            GameData gameData = sqlGameDataAccess.getGame(gameID);
+            if(!gameData.game().isPlaying()){
+                throw new RuntimeException();
+            }
+            String user = sqlAuthDataAccess.getUsername(authToken);
+            if(!(user.equals(gameData.whiteUsername()) || user.equals(gameData.blackUsername()))){
+                throw new UnauthorizedException("Observers cannot move");
+            }
 
+            ChessGame chessGame = gameData.game();
+            ChessGame.TeamColor current = chessGame.getTeamTurn();
 
+            if(user.equals(gameData.whiteUsername()) && current != ChessGame.TeamColor.WHITE){
+                throw new UnauthorizedException("It is not your turn");
+            }
+            else if(user.equals(gameData.blackUsername()) && current != ChessGame.TeamColor.BLACK){
+                throw new UnauthorizedException("It is not your turn");
+            }
+            chessGame.makeMove(move);
+            sqlGameDataAccess.update(gameData);
+            LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData);
+            connections.broadcastAll(message);
+            Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, "moved");
+            connections.broadcastAll(connection, notice);
+
+        }
+        catch(UnauthorizedException u){
+            Error message = new Error(ServerMessage.ServerMessageType.ERROR, u.getMessage());
+            connections.tellRoot(connection, message);
+        }
+        catch(RuntimeException f){
+            Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: already resigned");
+            connections.tellRoot(connection, message);
         }
         catch(Exception e){
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: Invalid game ID");
             connections.tellRoot(connection, message);
         }
+
     }
 
     public void resign(Integer gameID, String authToken, Connection connection){
@@ -96,20 +130,25 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             gameData.game().setPlaying(false);
             sqlGameDataAccess.update(gameData);
             String user = sqlAuthDataAccess.getUsername(authToken);
+            if(!(user.equals(gameData.whiteUsername()) || user.equals(gameData.blackUsername()))){
+                throw new UnauthorizedException("Observers cannot resign");
+            }
             String words = user+" has resigned.";
             Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, words);
             connections.broadcastAll(notice);
+        }
+        catch(UnauthorizedException u){
+            Error message = new Error(ServerMessage.ServerMessageType.ERROR, u.getMessage());
+            connections.tellRoot(connection, message);
         }
         catch(RuntimeException f){
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: already resigned");
             connections.tellRoot(connection, message);
         }
         catch(Exception e) {
-            System.out.println("catchall");
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: Invalid game ID");
             connections.tellRoot(connection, message);
         }
-
     }
 
     private void leave(Connection connection) {
