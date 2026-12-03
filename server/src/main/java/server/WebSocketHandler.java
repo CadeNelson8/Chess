@@ -1,6 +1,7 @@
 package server;
 
 import com.google.gson.Gson;
+import dataaccess.DataAccessException;
 import dataaccess.UnauthorizedException;
 import dataaccess.sql.SqlAuthDataAccess;
 import dataaccess.sql.SqlGameDataAccess;
@@ -42,9 +43,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         var connection = new SessionConnection(ctx.session);
         switch (action.getCommandType()) {
             case CONNECT -> enter(action.getGameID(), action.getAuthToken(), connection);
-            //case MAKE_MOVE -> ;
-            //case RESIGN -> ;
-            //case LEAVE -> leave(connection);
+            case MAKE_MOVE -> makeMove(action.getGameID(), connection);
+            case RESIGN -> resign(action.getGameID(), action.getAuthToken(), connection);
+            case LEAVE -> leave(connection);
         }
     }
 
@@ -74,12 +75,49 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    /*private void leave(Connection connection) {
+    public void makeMove(Integer gameID, Connection connection){
+        try{
+            GameData game = sqlGameDataAccess.getGame(gameID);
+
+
+        }
+        catch(Exception e){
+            Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: Invalid game ID");
+            connections.tellRoot(connection, message);
+        }
+    }
+
+    public void resign(Integer gameID, String authToken, Connection connection){
+        try{
+            GameData gameData = sqlGameDataAccess.getGame(gameID);
+            if(!gameData.game().isPlaying()){
+                throw new RuntimeException();
+            }
+            gameData.game().setPlaying(false);
+            sqlGameDataAccess.update(gameData);
+            String user = sqlAuthDataAccess.getUsername(authToken);
+            String words = user+" has resigned.";
+            Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, words);
+            connections.broadcastAll(notice);
+        }
+        catch(RuntimeException f){
+            Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: already resigned");
+            connections.tellRoot(connection, message);
+        }
+        catch(Exception e) {
+            System.out.println("catchall");
+            Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: Invalid game ID");
+            connections.tellRoot(connection, message);
+        }
+
+    }
+
+    private void leave(Connection connection) {
         String visitorName = connections.remove(connection);
         if (visitorName != null) {
-            var message = String.format("%s left the shop", visitorName);
-            var notification = new Notification(Notification.Type.DEPARTURE, message);
+            var message = String.format("%s left the game", visitorName);
+            var notification = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, message);
             connections.broadcastAll(notification);
         }
-    }*/
+    }
 }

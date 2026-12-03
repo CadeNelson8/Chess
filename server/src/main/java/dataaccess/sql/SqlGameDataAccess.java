@@ -34,14 +34,14 @@ public class SqlGameDataAccess {
         }
     }
 
-    public void update(GameData game){
+    public void update(GameData gameData){
         try (var conn = DatabaseManager.getConnection()) {
             try(var preparedStatement = conn.prepareStatement("UPDATE game SET whiteUsername=?, blackUsername=?, gameName=?, game=? WHERE id=?")) {
-                preparedStatement.setInt(5, game.gameID());
-                preparedStatement.setString(1, game.whiteUsername());
-                preparedStatement.setString(2, game.blackUsername());
-                preparedStatement.setString(3, game.gameName());
-                var new_game = new Gson().toJson(game);
+                preparedStatement.setInt(5, gameData.gameID());
+                preparedStatement.setString(1, gameData.whiteUsername());
+                preparedStatement.setString(2, gameData.blackUsername());
+                preparedStatement.setString(3, gameData.gameName());
+                String new_game = new Gson().toJson(gameData);
                 preparedStatement.setString(4, new_game);
                 preparedStatement.executeUpdate();
             }
@@ -63,8 +63,8 @@ public class SqlGameDataAccess {
                         var whiteUsername = rs.getString("whiteUsername");
                         var blackUsername = rs.getString("blackUsername");
                         var gameName = rs.getString("gameName");
-                        var game = new Gson().fromJson(rs.getString("game"), ChessGame.class);
-                        var new_game = new GameData(id, whiteUsername, blackUsername, gameName, game);
+                        var gameData = new Gson().fromJson(rs.getString("game"), GameData.class);
+                        GameData new_game = new GameData(id, whiteUsername, blackUsername, gameName, gameData.game());
                         return new_game;
                     }
                     else{

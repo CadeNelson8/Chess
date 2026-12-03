@@ -8,7 +8,7 @@ import com.google.gson.Gson;
 import jakarta.websocket.*;
 import websocket.messages.Notification;
 
-public class WebSocketFacade {
+public class WebSocketFacade extends Endpoint{
     Session session;
     NotificationObserver notificationObserver;
 
@@ -29,5 +29,9 @@ public class WebSocketFacade {
         } catch (DeploymentException | IOException | URISyntaxException ex) {
             throw new ResponseException(ResponseException.Code.ServerError, ex.getMessage());
         }
+    }
+
+    @Override
+    public void onOpen(Session session, EndpointConfig endpointConfig) {
     }
 }

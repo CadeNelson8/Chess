@@ -2,6 +2,8 @@ package client;
 
 
 import model.*;
+import websocket.messages.Notification;
+import websocket.messages.ServerMessage;
 
 
 import java.util.Scanner;
@@ -14,12 +16,22 @@ public class ChessUI {
     private final ServerFacade facade;
     private static boolean loggedIn = false;
     private ListGameResult games;
+    private final WebSocketFacade wsFacade;
+    private final NotificationObserver observer;
 
     public ChessUI(String url){
         facade = new ServerFacade(url);
+        observer = new ClientNotificationObserver(()->{
+            if(loggedIn){
+                System.out.printf("%n[LOGGED_IN] >>> ");
+            }
+            else{
+                System.out.printf("%n[LOGGED_OUT] >>> ");
+            }
+        });
+        wsFacade = new WebSocketFacade(url, observer);
+
     }
-
-
 
     public void printGameList(ListGameResult entry){
         int i = 1;
@@ -73,6 +85,7 @@ public class ChessUI {
             try {
                 games = facade.executeRequest(null, "get", "/game", false);
                 printGameList(games);
+
             } catch (ResponseException e) {
                 System.out.println(e.getMessage());
             }
@@ -176,22 +189,17 @@ public class ChessUI {
             }
             if(loggedIn) {
                 loggedInProtocol(data);
-                if(loggedIn){
-                    System.out.printf("%n[LOGGED_IN] >>> ");
-                }
-                else{
-                    System.out.printf("%n[LOGGED_OUT] >>> ");
-                }
             }
             else{
                 loggedOutProtocol(data);
-                if(loggedIn){
-                    System.out.printf("%n[LOGGED_IN] >>> ");
-                }
-                else{
-                    System.out.printf("%n[LOGGED_OUT] >>> ");
-                }
             }
+            if(loggedIn){
+                System.out.printf("%n[LOGGED_IN] >>> ");
+            }
+            else{
+                System.out.printf("%n[LOGGED_OUT] >>> ");
+            }
+            //observer.notify(new Notification(ServerMessage.ServerMessageType.NOTIFICATION,"This is a text yay"));
         }
     }
 

@@ -14,8 +14,10 @@ public class ChessGame {
 
     private ChessGame.TeamColor teamTurn = TeamColor.WHITE;
     private ChessBoard board = new ChessBoard();
+    private boolean playing;
 
     public ChessGame() {
+        playing = true;
         board.resetBoard();
     }
 
@@ -33,6 +35,15 @@ public class ChessGame {
      */
     public void setTeamTurn(TeamColor team) {
         teamTurn = team;
+    }
+
+
+    public void setPlaying(boolean play){
+        playing = play;
+    }
+
+    public boolean isPlaying() {
+        return playing;
     }
 
     /**
@@ -260,6 +271,7 @@ public class ChessGame {
     public String toString() {
         return "ChessGame{" + board +
                 "teamTurn=" + teamTurn +
+                "playing: " + playing +
                 '}';
     }
 }
