@@ -34,6 +34,7 @@ public class ConnectionManager {
 
     public void broadcastAll(ServerMessage message, Integer gameID) {
         broadcastAll(null, message, gameID);
+
     }
 
     public void broadcastAll(Connection excludeConnection, ServerMessage message, Integer gameID) {
