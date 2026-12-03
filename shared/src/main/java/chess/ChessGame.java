@@ -97,6 +97,9 @@ public class ChessGame {
         if(color!=teamTurn){
             throw new InvalidMoveException("It is not this team's turn");
         }
+        if(isInCheckmate(color)){
+            throw new InvalidMoveException("You are in checkmate");
+        }
         Collection<ChessMove> validMoves = new ArrayList<>();
         validMoves = validMoves(p);
         boolean moved = false;
@@ -206,6 +209,7 @@ public class ChessGame {
             validMoves.addAll(thisMoves);
         }
         if(validMoves.isEmpty()){
+            setPlaying(false);
             return true;
         }
         return false;
