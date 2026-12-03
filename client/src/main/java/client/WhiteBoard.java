@@ -1,5 +1,10 @@
 package client;
 
+import chess.ChessBoard;
+import chess.ChessGame;
+import chess.ChessPiece;
+import chess.ChessPosition;
+
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
@@ -8,98 +13,62 @@ public class WhiteBoard {
     public static void main(String[] args) {
         var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
 
-        blackBoard();
+
 
     }
 
-    public static void blackBoard(){
+    public static void blackBoard(ChessBoard board){
         header(" hgfedcba ");
-        edge(1);
-        printWhiteSquare("r");
-        printBlackSquare("n");
-        printWhiteSquare("b");
-        printBlackSquare("k");
-        printWhiteSquare("q");
-        printBlackSquare("b");
-        printWhiteSquare("n");
-        printBlackSquare("r");
-        edge(1);
-        System.out.println("\u001b[0m");
-        edge(2);
-        for(int i = 0; i < 4; i++){
-            printBlackSquare("p");
-            printWhiteSquare("p");
-        }
-        edge(2);
-        System.out.println("\u001b[0m");
-        printEmptyRowW(3);
-        printEmptyRowB(4);
-        printEmptyRowW(5);
-        printEmptyRowB(6);
-        edge(7);
-        for(int i = 0; i < 4; i++){
-            printWhiteSquare("P");
-            printBlackSquare("P");
-        }
-        edge(7);
-        System.out.println("\u001b[0m");
-        edge(8);
-        printBlackSquare("R");
-        printWhiteSquare("N");
-        printBlackSquare("B");
-        printWhiteSquare("K");
-        printBlackSquare("Q");
-        printWhiteSquare("B");
-        printBlackSquare("N");
-        printWhiteSquare("R");
-        edge(8);
-        System.out.println("\u001b[0m");
+        rowW(1, board);
+        rowB(2, board);
+        rowW(3, board);
+        rowB(4, board);
+        rowW(5, board);
+        rowB(6, board);
+        rowW(7, board);
+        rowB(8, board);
         header(" hgfedcba ");
     }
 
-    public static void whiteBoard(){
+    public static void whiteBoard(ChessBoard board){
         header(" abcdefgh ");
-        edge(8);
-        printWhiteSquare("R");
-        printBlackSquare("N");
-        printWhiteSquare("B");
-        printBlackSquare("Q");
-        printWhiteSquare("K");
-        printBlackSquare("B");
-        printWhiteSquare("N");
-        printBlackSquare("R");
-        edge(8);
-        System.out.println("\u001b[0m");
-        edge(7);
-        for(int i = 0; i < 4; i++){
-            printBlackSquare("P");
-            printWhiteSquare("P");
-        }
-        edge(7);
-        System.out.println("\u001b[0m");
-        printEmptyRowW(6);
-        printEmptyRowB(5);
-        printEmptyRowW(4);
-        printEmptyRowB(3);
-        edge(2);
-        for(int i = 0; i < 4; i++){
-            printWhiteSquare("p");
-            printBlackSquare("p");
-        }
-        edge(2);
-        System.out.println("\u001b[0m");
-        edge(1);
-        printBlackSquare("r");
-        printWhiteSquare("n");
-        printBlackSquare("b");
-        printWhiteSquare("q");
-        printBlackSquare("k");
-        printWhiteSquare("b");
-        printBlackSquare("n");
-        printWhiteSquare("r");
-        edge(1);
-        System.out.println("\u001b[0m");
+        rowW(8, board);
+        rowB(7, board);
+        rowW(6, board);
+        rowB(5, board);
+        rowW(4, board);
+        rowB(3, board);
+        rowW(2, board);
+        rowB(1, board);
         header(" abcdefgh ");
+    }
+
+    private static void rowW(int i, ChessBoard board){
+        edge(i);
+        printWhiteSquare(i,1, board);
+        printBlackSquare(i,2, board);
+        printWhiteSquare(i,3, board);
+        printBlackSquare(i,4, board);
+        printWhiteSquare(i,5, board);
+        printBlackSquare(i,6, board);
+        printWhiteSquare(i,7, board);
+        printBlackSquare(i,8, board);
+        edge(i);
+        System.out.println("\u001b[0m");
+    }
+
+    private static void rowB(int i, ChessBoard board){
+        edge(i);
+        printBlackSquare(i,1, board);
+        printWhiteSquare(i,2, board);
+        printBlackSquare(i,3, board);
+        printWhiteSquare(i,4, board);
+        printBlackSquare(i,5, board);
+        printWhiteSquare(i,6, board);
+        printBlackSquare(i,7, board);
+        printWhiteSquare(i,8, board);
+        edge(i);
+        System.out.println("\u001b[0m");
     }
 
     private static void edge(int e){
@@ -116,33 +85,46 @@ public class WhiteBoard {
         System.out.println("\u001b[0m");
     }
 
-    private static void printEmptyRowB(int row){
-        edge(row);
-        for(int i = 0; i < 4; i++){
-            printBlackSquare(" ");
-            printWhiteSquare(" ");
+    private static String getString(int one, int two, ChessBoard board){
+        //lowercase is white
+        ChessPosition pos = new ChessPosition(one, two);
+        String s = "";
+        if(board.getPiece(pos) == null){
+            s = " ";
+            return s;
         }
-        edge(row);
-        System.out.println("\u001b[0m");
-    }
-    private static void printEmptyRowW(int row){
-        edge(row);
-        for(int i = 0; i < 4; i++){
-            printWhiteSquare(" ");
-            printBlackSquare(" ");
+        ChessPiece piece = new ChessPiece(board.getPiece(pos).getTeamColor(), board.getPiece(pos).getPieceType());
+        switch(piece.getPieceType()){
+            case ChessPiece.PieceType.ROOK:
+                s = "r";
+            case ChessPiece.PieceType.KNIGHT:
+                s = "n";
+            case ChessPiece.PieceType.BISHOP:
+                s = "b";
+            case ChessPiece.PieceType.KING:
+                s = "k";
+            case ChessPiece.PieceType.QUEEN:
+                s = "q";
+            case ChessPiece.PieceType.PAWN:
+                s = "p";
+
         }
-        edge(row);
-        System.out.println("\u001b[0m");
+        if(piece.getTeamColor() == ChessGame.TeamColor.BLACK){
+            s = s.toUpperCase();
+        }
+        return s;
     }
 
-    private static void printBlackSquare(String c){
+    private static void printBlackSquare(int one, int two, ChessBoard board){
+        String s = getString(one, two, board);
         System.out.print("\u001b[37;40m");
-        System.out.printf(" %s ", c);
+        System.out.printf(" %s ", s);
     }
 
-    private static void printWhiteSquare(String c){
+    private static void printWhiteSquare(int one, int two, ChessBoard board){
+        String s = getString(one, two, board);
         System.out.print("\u001b[30;47m");
-        System.out.printf(" %s ", c);
+        System.out.printf(" %s ", s);
     }
 
 }

@@ -1,6 +1,7 @@
 package client;
 
 
+import chess.ChessBoard;
 import model.*;
 import websocket.messages.Notification;
 import websocket.messages.ServerMessage;
@@ -18,6 +19,8 @@ public class ChessUI {
     private ListGameResult games;
     private final WebSocketFacade wsFacade;
     private final NotificationObserver observer;
+    private ChessBoard currentBoard;
+    String currentColor = "";
 
     public ChessUI(String url){
         facade = new ServerFacade(url);
@@ -69,7 +72,19 @@ public class ChessUI {
                     +"list - see all games\n" +"join ID WHITE/BLACK - join a game\n"
                     +"observe ID - observe a game\n" +"logout - leave a game\n"
                     +"quit - leave the chess server\n"
-                    +"help - display commands");
+                    +"help - display commands\n"
+                    +"redraw - redraws the chess board");
+        }
+        else if (inputs[0].equalsIgnoreCase("redraw") && inputs.length == 1){
+            if(currentColor.equals("black")){
+                blackBoard(currentBoard);
+            }
+            else if(currentColor.equals("white")){
+                whiteBoard(currentBoard);
+            }
+            else{
+                System.out.println("you are not in a game");
+            }
         }
         else if (inputs[0].equalsIgnoreCase("create") && inputs.length == 2){
             try {
@@ -101,17 +116,21 @@ public class ChessUI {
                 GameData progress = games.games().get(gameIndex);
                 if(inputs[2].equalsIgnoreCase("black")){
                      request = new GameRequest(Color.BLACK, progress.gameID());
+                     currentColor = "black";
                 }
                 else if(inputs[2].equalsIgnoreCase("white")){
                      request = new GameRequest(Color.WHITE, progress.gameID());
+                     currentColor = "white";
                 }
+                ChessBoard board = progress.game().getBoard();
                 facade.executeRequest(request, "put", "/game", false);
                 if(inputs[2].equalsIgnoreCase("black")){
-                    blackBoard();
+                    blackBoard(board);
                 }
                 else if(inputs[2].equalsIgnoreCase("white")){
-                    whiteBoard();
+                    whiteBoard(board);
                 }
+                currentBoard = board;
                 System.out.println("game joined");
             }
             catch (ResponseException e){
@@ -122,7 +141,7 @@ public class ChessUI {
             if(!verifyList(inputs)){
                 return;
             }
-            whiteBoard();
+            whiteBoard(currentBoard);
         }
         else if (inputs[0].equalsIgnoreCase("logout") && inputs.length == 1){
             try {
@@ -130,6 +149,8 @@ public class ChessUI {
                 facade.executeRequest(user, "delete", "/session", true);
                 System.out.println("Logout successful");
                 loggedIn = false;
+                currentBoard = null;
+                currentColor = "";
             } catch (ResponseException e) {
                 System.out.println(e.getMessage());
             }
