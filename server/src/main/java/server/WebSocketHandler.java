@@ -4,7 +4,6 @@ import chess.ChessGame;
 import chess.ChessMove;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
-import dataaccess.DataAccessException;
 import dataaccess.UnauthorizedException;
 import dataaccess.sql.SqlAuthDataAccess;
 import dataaccess.sql.SqlGameDataAccess;
@@ -57,7 +56,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void enter(Integer gameID, String authToken, Connection connection) {
         try{
             GameData game = sqlGameDataAccess.getGame(gameID);
-            connections.add(connection, authToken);
+            connections.add(connection, gameID);
             String user = sqlAuthDataAccess.getUsername(authToken);
             LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game);
             connections.tellRoot(connection, message);
@@ -70,7 +69,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
             String words = user+" joined the game as "+color;
             Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, words);
-            connections.broadcastAll(connection, notice);
+            connections.broadcastAll(connection, notice, gameID);
         }
         catch(Exception e){
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, "Error: Invalid game ID");
@@ -101,18 +100,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             chessGame.makeMove(move);
             if(chessGame.isInCheckmate(ChessGame.TeamColor.WHITE) || chessGame.isInCheckmate(ChessGame.TeamColor.BLACK)){
                 LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData);
-                connections.broadcastAll(message);
+                connections.broadcastAll(message, gameID);
                 Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, user+" is in checkmate.");
-                connections.broadcastAll(connection, notice);
+                connections.broadcastAll(connection, notice, gameID);
                 Notification n = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, user+" is in checkmate.");
-                connections.broadcastAll(n);
+                connections.broadcastAll(n, gameID);
             }
             else{
                 sqlGameDataAccess.update(gameData);
                 LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData);
-                connections.broadcastAll(message);
+                connections.broadcastAll(message, gameID);
                 Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, "moved");
-                connections.broadcastAll(connection, notice);
+                connections.broadcastAll(connection, notice, gameID);
             }
         }
         catch(InvalidMoveException i){
@@ -149,7 +148,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
             String words = user+" has resigned.";
             Notification notice = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, words);
-            connections.broadcastAll(notice);
+            connections.broadcastAll(notice, gameID);
         }
         catch(UnauthorizedException u){
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, u.getMessage());
@@ -166,13 +165,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     private void leave(Integer gameID, String authToken, Connection connection) {
-        String visitorName = connections.remove(connection);
-        if (visitorName != null) {
-            var message = String.format("%s left the game", visitorName);
-            var notification = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, message);
-            connections.broadcastAll(notification);
-            GameData gameData = sqlGameDataAccess.getGame(gameID);
+        boolean visitorName = connections.remove(connection, gameID);
+        if (visitorName) {
             String user = sqlAuthDataAccess.getUsername(authToken);
+            var message = String.format("%s left the game", user);
+            var notification = new Notification(ServerMessage.ServerMessageType.NOTIFICATION, message);
+            connections.broadcastAll(notification, gameID);
+            GameData gameData = sqlGameDataAccess.getGame(gameID);
             if(user.equalsIgnoreCase(gameData.whiteUsername())){
                 gameData = new GameData(gameData.getID(), null, gameData.blackUsername(), gameData.gameName(), gameData.game());
             }

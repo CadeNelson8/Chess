@@ -4,20 +4,21 @@ import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ConnectionManager {
-    private Map<Connection, String> visitors = new ConcurrentHashMap<>();
+    private Map<Connection, Integer> visitors = new ConcurrentHashMap<>();
 
-    public void add(Connection connection, String visitorName) {
-        visitors.put(connection, visitorName);
+    public void add(Connection connection, Integer gameID) {
+        visitors.put(connection, gameID);
     }
 
     /**
      * @return the visitor's name, or null if the connection never entered
      */
-    public String remove(Connection connection) {
-        return visitors.remove(connection);
+    public boolean remove(Connection connection, Integer gameID) {
+        return visitors.remove(connection, gameID);
     }
 
     public void tellRoot(Connection connection, ServerMessage message){
@@ -31,14 +32,17 @@ public class ConnectionManager {
         }
     }
 
-    public void broadcastAll(ServerMessage message) {
-        broadcastAll(null, message);
+    public void broadcastAll(ServerMessage message, Integer gameID) {
+        broadcastAll(null, message, gameID);
     }
 
-    public void broadcastAll(Connection excludeConnection, ServerMessage message) {
+    public void broadcastAll(Connection excludeConnection, ServerMessage message, Integer gameID) {
         String msg = message.toJson();
         for (Connection connection : visitors.keySet()) {
             if (connection.equals(excludeConnection)) {
+                continue;
+            }
+            if (!Objects.equals(visitors.get(connection), gameID)) {
                 continue;
             }
             if (!connection.isOpen()) {
