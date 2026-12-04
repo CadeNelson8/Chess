@@ -7,6 +7,7 @@ import chess.ChessPosition;
 
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 
 public class WhiteBoard {
 
@@ -17,56 +18,56 @@ public class WhiteBoard {
 
     }
 
-    public static void blackBoard(ChessBoard board){
+    public static void blackBoard(ChessBoard board, Collection<ChessPosition> squares){
         header(" hgfedcba ");
-        rowW(1, board);
-        rowB(2, board);
-        rowW(3, board);
-        rowB(4, board);
-        rowW(5, board);
-        rowB(6, board);
-        rowW(7, board);
-        rowB(8, board);
+        rowW(1, board, squares);
+        rowB(2, board, squares);
+        rowW(3, board, squares);
+        rowB(4, board, squares);
+        rowW(5, board, squares);
+        rowB(6, board, squares);
+        rowW(7, board, squares);
+        rowB(8, board, squares);
         header(" hgfedcba ");
     }
 
-    public static void whiteBoard(ChessBoard board){
+    public static void whiteBoard(ChessBoard board, Collection<ChessPosition> squares){
         header(" abcdefgh ");
-        rowW(8, board);
-        rowB(7, board);
-        rowW(6, board);
-        rowB(5, board);
-        rowW(4, board);
-        rowB(3, board);
-        rowW(2, board);
-        rowB(1, board);
+        rowW(8, board, squares);
+        rowB(7, board, squares);
+        rowW(6, board, squares);
+        rowB(5, board, squares);
+        rowW(4, board, squares);
+        rowB(3, board, squares);
+        rowW(2, board, squares);
+        rowB(1, board, squares);
         header(" abcdefgh ");
     }
 
-    private static void rowW(int i, ChessBoard board){
+    private static void rowW(int i, ChessBoard board, Collection<ChessPosition> squares){
         edge(i);
-        printWhiteSquare(i,1, board);
-        printBlackSquare(i,2, board);
-        printWhiteSquare(i,3, board);
-        printBlackSquare(i,4, board);
-        printWhiteSquare(i,5, board);
-        printBlackSquare(i,6, board);
-        printWhiteSquare(i,7, board);
-        printBlackSquare(i,8, board);
+        printWhiteSquare(i,1, board, squares);
+        printBlackSquare(i,2, board, squares);
+        printWhiteSquare(i,3, board, squares);
+        printBlackSquare(i,4, board, squares);
+        printWhiteSquare(i,5, board, squares);
+        printBlackSquare(i,6, board, squares);
+        printWhiteSquare(i,7, board, squares);
+        printBlackSquare(i,8, board, squares);
         edge(i);
         System.out.println("\u001b[0m");
     }
 
-    private static void rowB(int i, ChessBoard board){
+    private static void rowB(int i, ChessBoard board, Collection<ChessPosition> squares){
         edge(i);
-        printBlackSquare(i,1, board);
-        printWhiteSquare(i,2, board);
-        printBlackSquare(i,3, board);
-        printWhiteSquare(i,4, board);
-        printBlackSquare(i,5, board);
-        printWhiteSquare(i,6, board);
-        printBlackSquare(i,7, board);
-        printWhiteSquare(i,8, board);
+        printBlackSquare(i,1, board, squares);
+        printWhiteSquare(i,2, board, squares);
+        printBlackSquare(i,3, board, squares);
+        printWhiteSquare(i,4, board, squares);
+        printBlackSquare(i,5, board, squares);
+        printWhiteSquare(i,6, board, squares);
+        printBlackSquare(i,7, board, squares);
+        printWhiteSquare(i,8, board, squares);
         edge(i);
         System.out.println("\u001b[0m");
     }
@@ -120,16 +121,37 @@ public class WhiteBoard {
         return s;
     }
 
-    private static void printBlackSquare(int one, int two, ChessBoard board){
+    private static void printBlackSquare(int one, int two, ChessBoard board, Collection<ChessPosition> squares){
         String s = getString(one, two, board);
-        System.out.print("\u001b[37;40m");
-        System.out.printf(" %s ", s);
+        ChessPosition pos = new ChessPosition(one, two);
+        if(squares == null){
+            System.out.print("\u001b[37;40m");
+            System.out.printf(" %s ", s);
+        }
+        else if(squares.contains(pos)){
+            System.out.print("\u001b[37;42m");
+            System.out.printf(" %s ", s);
+        }
+        else{
+            System.out.print("\u001b[37;40m");
+            System.out.printf(" %s ", s);
+        }
     }
 
-    private static void printWhiteSquare(int one, int two, ChessBoard board){
+    private static void printWhiteSquare(int one, int two, ChessBoard board, Collection<ChessPosition> squares){
         String s = getString(one, two, board);
-        System.out.print("\u001b[30;47m");
-        System.out.printf(" %s ", s);
+        ChessPosition pos = new ChessPosition(one, two);
+        if(squares == null){
+            System.out.print("\u001b[30;47m");
+            System.out.printf(" %s ", s);
+        }
+        else if(squares.contains(pos)){
+            System.out.print("\u001b[37;42m");
+            System.out.printf(" %s ", s);
+        }
+        else{
+            System.out.print("\u001b[30;47m");
+            System.out.printf(" %s ", s);
+        }
     }
-
 }

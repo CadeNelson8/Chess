@@ -48,7 +48,7 @@ public class WebSocketFacade extends Endpoint{
         Gson gson = new Gson();
         String json = gson.toJson(command);
         session.getBasicRemote().sendText(json);
-            }
+    }
 
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
