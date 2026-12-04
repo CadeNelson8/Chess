@@ -94,12 +94,6 @@ public class ChessUI {
             }
             ChessBoard board = progress.game().getBoard();
             facade.executeRequest(request, "put", "/game", false);
-            /*if(inputs[2].equalsIgnoreCase("black")){
-                blackBoard(board);
-            }
-            else if(inputs[2].equalsIgnoreCase("white")){
-                whiteBoard(board);
-            }*/
             authData = facade.getAuthData();
             UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
             wsFacade.sendCommand(connect);
@@ -142,6 +136,34 @@ public class ChessUI {
         ChessPosition pos = new ChessPosition(row, col);
         return pos;
     }
+    public void highlightEndpoint(String[] inputs){
+        ChessPosition pos = convertToPosition(inputs[1]);
+        if(currentColor.equals("black") || currentColor.equals("white")) {
+            GameData temp = currentGame;
+            highlight(currentGame, currentColor, pos);
+            currentGame = temp;
+            currentBoard = temp.game().getBoard();
+        }
+        else{
+            System.out.println("you are not in a game");
+        }
+    }
+
+    public void moveEndpoint(String[] inputs) throws IOException {
+        if(!(currentColor.equalsIgnoreCase("black") ||currentColor.equalsIgnoreCase("white"))){
+            System.out.println("you are not in a game");
+        }
+        else{
+            ChessPosition start = convertToPosition(inputs[1]);
+            ChessPosition end = convertToPosition(inputs[2]);
+            ChessPiece.PieceType promote = null;
+            promote = checkPromotion(start, end);
+            ChessMove move = new ChessMove(start, end, promote);
+            authData = facade.getAuthData();
+            UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
+            wsFacade.sendCommand(command);
+        }
+    }
 
     public ChessPiece.PieceType checkPromotion(ChessPosition start, ChessPosition end){
         if(currentBoard.getPiece(start).getPieceType() == ChessPiece.PieceType.PAWN){
@@ -175,31 +197,10 @@ public class ChessUI {
                     +"redraw - redraws the chess board");
         }
         else if (inputs[0].equalsIgnoreCase("highlight") && inputs.length == 2){
-            ChessPosition pos = convertToPosition(inputs[1]);
-            if(currentColor.equals("black") || currentColor.equals("white")) {
-                GameData temp = currentGame;
-                highlight(currentGame, currentColor, pos);
-                currentGame = temp;
-                currentBoard = temp.game().getBoard();
-            }
-            else{
-                System.out.println("you are not in a game");
-            }
+            highlightEndpoint(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("move") && inputs.length == 3){
-            if(!(currentColor.equalsIgnoreCase("black") ||currentColor.equalsIgnoreCase("white"))){
-                System.out.println("you are not in a game");
-            }
-            else{
-                ChessPosition start = convertToPosition(inputs[1]);
-                ChessPosition end = convertToPosition(inputs[2]);
-                ChessPiece.PieceType promote = null;
-                promote = checkPromotion(start, end);
-                ChessMove move = new ChessMove(start, end, promote);
-                authData = facade.getAuthData();
-                UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
-                wsFacade.sendCommand(command);
-            }
+            moveEndpoint(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("redraw") && inputs.length == 1){
             if(currentColor.equals("black")){
