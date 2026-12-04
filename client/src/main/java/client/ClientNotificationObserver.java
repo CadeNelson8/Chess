@@ -12,9 +12,11 @@ public class ClientNotificationObserver implements NotificationObserver{
 
     private String username = "";
     private Runnable printNextLine;
+    public ChessUI chessUI;
 
-    public ClientNotificationObserver(Runnable printNextLine){
+    public ClientNotificationObserver(Runnable printNextLine, ChessUI chessUI){
         //this.printNextLine = printNextLine;
+        this.chessUI = chessUI;
     }
 
     public void setUsername(String user){
@@ -30,12 +32,15 @@ public class ClientNotificationObserver implements NotificationObserver{
             LoadGameMessage loading = (LoadGameMessage)message;
             GameData gameData = loading.getGame();
             ChessBoard board = gameData.game().getBoard();
+            System.out.println();
             if(username.equalsIgnoreCase(gameData.whiteUsername())){
                 whiteBoard(board);
             }
             if(username.equalsIgnoreCase(gameData.blackUsername())){
                 blackBoard(board);
             }
+            chessUI.currentGame = gameData;
+            chessUI.currentBoard = gameData.game().getBoard();
         }
     }
 }

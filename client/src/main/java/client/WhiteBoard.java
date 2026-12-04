@@ -97,17 +97,22 @@ public class WhiteBoard {
         switch(piece.getPieceType()){
             case ChessPiece.PieceType.ROOK:
                 s = "r";
+                break;
             case ChessPiece.PieceType.KNIGHT:
                 s = "n";
+                break;
             case ChessPiece.PieceType.BISHOP:
                 s = "b";
+                break;
             case ChessPiece.PieceType.KING:
                 s = "k";
+                break;
             case ChessPiece.PieceType.QUEEN:
                 s = "q";
+                break;
             case ChessPiece.PieceType.PAWN:
                 s = "p";
-
+                break;
         }
         if(piece.getTeamColor() == ChessGame.TeamColor.BLACK){
             s = s.toUpperCase();

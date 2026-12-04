@@ -98,6 +98,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 throw new UnauthorizedException("It is not your turn");
             }
             chessGame.makeMove(move);
+
             if(chessGame.isInCheckmate(ChessGame.TeamColor.WHITE) || chessGame.isInCheckmate(ChessGame.TeamColor.BLACK)){
                 LoadGameMessage message = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData);
                 connections.broadcastAll(message, gameID);

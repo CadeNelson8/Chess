@@ -23,9 +23,10 @@ public class ChessUI {
     private ListGameResult games;
     private final WebSocketFacade wsFacade;
     private ClientNotificationObserver observer;
-    private ChessBoard currentBoard;
+    ChessBoard currentBoard;
     String currentColor = "";
     GameData currentGame;
+    AuthData authData;
 
     public ChessUI(String url){
         facade = new ServerFacade(url);
@@ -36,7 +37,7 @@ public class ChessUI {
             else{
                 System.out.printf("%n[LOGGED_OUT] >>> ");
             }
-        });
+        }, this);
         wsFacade = new WebSocketFacade(url, observer);
     }
 
@@ -90,17 +91,22 @@ public class ChessUI {
             }
             ChessBoard board = progress.game().getBoard();
             facade.executeRequest(request, "put", "/game", false);
-            if(inputs[2].equalsIgnoreCase("black")){
+            /*if(inputs[2].equalsIgnoreCase("black")){
                 blackBoard(board);
             }
             else if(inputs[2].equalsIgnoreCase("white")){
                 whiteBoard(board);
-            }
+            }*/
+            authData = facade.getAuthData();
+            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
+            wsFacade.sendCommand(connect);
             currentBoard = board;
-            System.out.println("game joined");
+
         }
         catch (ResponseException e){
             System.out.println(e.getMessage());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -176,6 +182,7 @@ public class ChessUI {
                     +"list - see all games\n" +"join ID WHITE/BLACK - join a game\n"
                     +"observe ID - observe a game\n" +"logout - leave a game\n"
                     +"quit - leave the chess server\n"
+                    +"resign - forfiet a game\n"
                     +"help - display commands\n"
                     +"move a1 a2 - moves a chess piece from one position to another"
                     +"redraw - redraws the chess board");
@@ -186,8 +193,8 @@ public class ChessUI {
             }
             else{
                 ChessMove move = convertToMove(inputs[1], inputs[2]);
-                AuthData auth = facade.getAuthData();
-                UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, auth.authToken(), currentGame.getID(), move);
+                authData = facade.getAuthData();
+                UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
                 wsFacade.sendCommand(command);
             }
         }
