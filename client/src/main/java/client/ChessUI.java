@@ -3,6 +3,7 @@ package client;
 
 import chess.ChessBoard;
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import model.*;
 import websocket.commands.UserGameCommand;
@@ -11,6 +12,7 @@ import websocket.messages.ServerMessage;
 
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.Scanner;
 
 import static client.Highlight.highlight;
@@ -141,6 +143,25 @@ public class ChessUI {
         return pos;
     }
 
+    public ChessPiece.PieceType checkPromotion(ChessPosition start, ChessPosition end){
+        if(currentBoard.getPiece(start).getPieceType() == ChessPiece.PieceType.PAWN){
+            if((end.getRow()==8&&Objects.equals(currentColor, "white"))||(end.getRow()==1&&Objects.equals(currentColor, "black"))){
+                Scanner scanner = new Scanner(System.in);
+                System.out.println("What piece do you want to replace your pawn? (queen, bishop, knight, rook)");
+                String piece = scanner.nextLine().toLowerCase();
+                switch(piece){
+                    case("queen"): return ChessPiece.PieceType.QUEEN;
+                    case("bishop"): return ChessPiece.PieceType.BISHOP;
+                    case("knight"): return ChessPiece.PieceType.KNIGHT;
+                    case("rook"): return ChessPiece.PieceType.ROOK;
+                    default: System.out.println("Invalid piece type");
+                            return null;
+                }
+            }
+        }
+        return null;
+    }
+
     public void loggedInProtocol(String[] inputs) throws IOException {
         if (inputs[0].equalsIgnoreCase("help") && inputs.length == 1){
             System.out.println("Commands: \n" +"create NAME - to start a new game\n"
@@ -172,7 +193,9 @@ public class ChessUI {
             else{
                 ChessPosition start = convertToPosition(inputs[1]);
                 ChessPosition end = convertToPosition(inputs[2]);
-                ChessMove move = new ChessMove(start, end, null);
+                ChessPiece.PieceType promote = null;
+                promote = checkPromotion(start, end);
+                ChessMove move = new ChessMove(start, end, promote);
                 authData = facade.getAuthData();
                 UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
                 wsFacade.sendCommand(command);
