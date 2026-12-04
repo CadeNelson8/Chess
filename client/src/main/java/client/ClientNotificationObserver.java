@@ -33,14 +33,19 @@ public class ClientNotificationObserver implements NotificationObserver{
             GameData gameData = loading.getGame();
             ChessBoard board = gameData.game().getBoard();
             System.out.println();
-            if(username.equalsIgnoreCase(gameData.whiteUsername())){
+            if(chessUI.currentColor.equalsIgnoreCase("white")){
                 whiteBoard(board, null);
             }
-            if(username.equalsIgnoreCase(gameData.blackUsername())){
+            if(chessUI.currentColor.equalsIgnoreCase("black")){
                 blackBoard(board, null);
             }
             chessUI.currentGame = gameData;
             chessUI.currentBoard = gameData.game().getBoard();
+            System.out.println(message.message);
         }
+        if(message.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION){
+
+        }
+
     }
 }

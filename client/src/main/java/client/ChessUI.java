@@ -7,14 +7,9 @@ import chess.ChessPiece;
 import chess.ChessPosition;
 import model.*;
 import websocket.commands.UserGameCommand;
-import websocket.messages.Notification;
-import websocket.messages.ServerMessage;
-
-
 import java.io.IOException;
 import java.util.Objects;
 import java.util.Scanner;
-
 import static client.Highlight.highlight;
 import static client.WhiteBoard.blackBoard;
 import static client.WhiteBoard.whiteBoard;
@@ -23,6 +18,7 @@ public class ChessUI {
 
     private final ServerFacade facade;
     private static boolean loggedIn = false;
+    private static boolean observing = false;
     private ListGameResult games;
     private final WebSocketFacade wsFacade;
     private ClientNotificationObserver observer;
@@ -95,7 +91,8 @@ public class ChessUI {
             ChessBoard board = progress.game().getBoard();
             facade.executeRequest(request, "put", "/game", false);
             authData = facade.getAuthData();
-            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
+            String message = authData.username() +" joined the game as "+currentColor;
+            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null, message);
             wsFacade.sendCommand(connect);
             currentBoard = board;
 
@@ -107,37 +104,61 @@ public class ChessUI {
         }
     }
 
-    public ChessPosition convertToPosition(String colRow){
+    public ChessPosition convertToPosition(String colRow, String color){
         if(colRow.length()!=2){
             return null;
         }
         char column = colRow.charAt(0);
         int col = 0;
-        switch(column){
-            case 'a': col = 1;
-                break;
-            case 'b': col = 2;
-                break;
-            case 'c': col = 3;
-                break;
-            case 'd': col = 4;
-                break;
-            case 'e': col = 5;
-                break;
-            case 'f': col = 6;
-                break;
-            case 'g': col = 7;
-                break;
-            case 'h': col = 8;
-                break;
-        }
         char rowChar = colRow.charAt(1);
         int row = Character.getNumericValue(rowChar);
+        if(color.equals("white")){
+            switch(column){
+                case 'a': col = 1;
+                    break;
+                case 'b': col = 2;
+                    break;
+                case 'c': col = 3;
+                    break;
+                case 'd': col = 4;
+                    break;
+                case 'e': col = 5;
+                    break;
+                case 'f': col = 6;
+                    break;
+                case 'g': col = 7;
+                    break;
+                case 'h': col = 8;
+                    break;
+                default: return null;
+            }
+        }
+        else if(color.equals("black")){
+            switch(column){
+                case 'a': col = 8;
+                    break;
+                case 'b': col = 7;
+                    break;
+                case 'c': col = 6;
+                    break;
+                case 'd': col = 5;
+                    break;
+                case 'e': col = 4;
+                    break;
+                case 'f': col = 3;
+                    break;
+                case 'g': col = 2;
+                    break;
+                case 'h': col = 1;
+                    break;
+                default: return null;
+            }
+        }
         ChessPosition pos = new ChessPosition(row, col);
         return pos;
     }
     public void highlightEndpoint(String[] inputs){
-        ChessPosition pos = convertToPosition(inputs[1]);
+        ChessPosition pos = convertToPosition(inputs[1], currentColor);
         if(currentColor.equals("black") || currentColor.equals("white")) {
             GameData temp = currentGame;
             highlight(currentGame, currentColor, pos);
@@ -154,18 +175,25 @@ public class ChessUI {
             System.out.println("you are not in a game");
         }
         else{
-            ChessPosition start = convertToPosition(inputs[1]);
-            ChessPosition end = convertToPosition(inputs[2]);
+            ChessPosition start = convertToPosition(inputs[1], currentColor);
+            ChessPosition end = convertToPosition(inputs[2], currentColor);
             ChessPiece.PieceType promote = null;
             promote = checkPromotion(start, end);
+            if(start==null || end== null){
+                System.out.println("Please enter a valid move");
+            }
             ChessMove move = new ChessMove(start, end, promote);
             authData = facade.getAuthData();
-            UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
+            String message = authData.username()+" moved from "+inputs[1]+" to "+inputs[2];
+            UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move, message);
             wsFacade.sendCommand(command);
         }
     }
 
     public ChessPiece.PieceType checkPromotion(ChessPosition start, ChessPosition end){
+        if (start == null || end == null) {
+            return null;
+        }
         if(currentBoard.getPiece(start).getPieceType() == ChessPiece.PieceType.PAWN){
             if((end.getRow()==8&&Objects.equals(currentColor, "white"))||(end.getRow()==1&&Objects.equals(currentColor, "black"))){
                 Scanner scanner = new Scanner(System.in);
@@ -196,10 +224,10 @@ public class ChessUI {
                     +"highlight a1 - highlights squares a piece can move to\n"
                     +"redraw - redraws the chess board");
         }
-        else if (inputs[0].equalsIgnoreCase("highlight") && inputs.length == 2){
+        else if (inputs[0].equalsIgnoreCase("highlight") && inputs.length == 2 && !observing){
             highlightEndpoint(inputs);
         }
-        else if (inputs[0].equalsIgnoreCase("move") && inputs.length == 3){
+        else if (inputs[0].equalsIgnoreCase("move") && inputs.length == 3&& !observing){
             moveEndpoint(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("redraw") && inputs.length == 1){
@@ -213,13 +241,14 @@ public class ChessUI {
                 System.out.println("you are not in a game");
             }
         }
-        else if (inputs[0].equalsIgnoreCase("resign") && inputs.length == 1){
+        else if (inputs[0].equalsIgnoreCase("resign") && inputs.length == 1&& !observing){
             if(currentColor.equals("black") || currentColor.equals("white")){
                 System.out.println("Are you sure? (yes/no)");
                 Scanner scanner = new Scanner(System.in);
                 if(scanner.nextLine().equalsIgnoreCase("yes")){
                     AuthData auth = facade.getAuthData();
-                    UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, auth.authToken(), currentGame.getID(), null);
+                    String message = auth.username()+" resigned.";
+                    UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, auth.authToken(), currentGame.getID(), null, message);
                     wsFacade.sendCommand(command);
                 }
             }
@@ -227,9 +256,9 @@ public class ChessUI {
                 System.out.println("you are not in a game");
             }
         }
-        else if (inputs[0].equalsIgnoreCase("create") && inputs.length == 2){
+        else if (inputs[0].equalsIgnoreCase("create") && inputs.length == 2&& !observing){
             try {
-                GameData user = new GameData(GameData.generateID(),null, null, inputs[1], null);
+                GameData user = new GameData(null,null, null, inputs[1], null);
                 facade.executeRequest(user, "post", "/game", false);
                 System.out.println(user.gameName()+" created");
             }
@@ -246,14 +275,26 @@ public class ChessUI {
                 System.out.println(e.getMessage());
             }
         }
-        else if (inputs[0].equalsIgnoreCase("join") && inputs.length == 3){
+        else if (inputs[0].equalsIgnoreCase("join") && inputs.length == 3&& !observing){
             joinGame(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("observe") && inputs.length == 2){
             if(!verifyList(inputs)){
                 return;
             }
+            int gameIndex = Integer.parseInt(inputs[1]) - 1;
+            GameData progress = games.games().get(gameIndex);
+            currentGame = progress;
+            ChessBoard board = progress.game().getBoard();
+            authData = facade.getAuthData();
+            String user = authData.username();
+            String message = user+" joined the game as an observer";
+            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null, message);
+            wsFacade.sendCommand(connect);
+            currentBoard = board;
+            currentColor = "white";
             whiteBoard(currentBoard, null);
+            observing = true;
         }
         else if (inputs[0].equalsIgnoreCase("logout") && inputs.length == 1){
             if(!(currentColor.equalsIgnoreCase("black") ||currentColor.equalsIgnoreCase("white"))){
@@ -263,7 +304,8 @@ public class ChessUI {
                 try {
                     AuthData user = new AuthData(null, null);
                     facade.executeRequest(user, "delete", "/session", true);
-                    UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
+                    String message = authData.username() + " left the game";
+                    UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null, message);
                     wsFacade.sendCommand(leave);
                     currentGame = null;
                     System.out.println("Logout successful");
