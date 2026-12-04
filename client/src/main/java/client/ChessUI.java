@@ -3,10 +3,12 @@ package client;
 
 import chess.ChessBoard;
 import model.*;
+import websocket.commands.UserGameCommand;
 import websocket.messages.Notification;
 import websocket.messages.ServerMessage;
 
 
+import java.io.IOException;
 import java.util.Scanner;
 
 import static client.WhiteBoard.blackBoard;
@@ -21,6 +23,7 @@ public class ChessUI {
     private final NotificationObserver observer;
     private ChessBoard currentBoard;
     String currentColor = "";
+    GameData currentGame;
 
     public ChessUI(String url){
         facade = new ServerFacade(url);
@@ -66,7 +69,7 @@ public class ChessUI {
         return true;
     }
 
-    public void loggedInProtocol(String[] inputs){
+    public void loggedInProtocol(String[] inputs) throws IOException {
         if (inputs[0].equalsIgnoreCase("help") && inputs.length == 1){
             System.out.println("Commands: \n" +"create NAME - to start a new game\n"
                     +"list - see all games\n" +"join ID WHITE/BLACK - join a game\n"
@@ -81,6 +84,20 @@ public class ChessUI {
             }
             else if(currentColor.equals("white")){
                 whiteBoard(currentBoard);
+            }
+            else{
+                System.out.println("you are not in a game");
+            }
+        }
+        else if (inputs[0].equalsIgnoreCase("resign") && inputs.length == 1){
+            if(currentColor.equals("black") || currentColor.equals("white")){
+                System.out.println("Are you sure? (yes/no)");
+                Scanner scanner = new Scanner(System.in);
+                if(scanner.nextLine().equalsIgnoreCase("yes")){
+                    AuthData auth = facade.getAuthData();
+                    UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, auth.authToken(), currentGame.getID(), null);
+                    wsFacade.sendCommand(command);
+                }
             }
             else{
                 System.out.println("you are not in a game");
@@ -114,6 +131,7 @@ public class ChessUI {
                 int gameIndex = -1;
                 gameIndex = Integer.parseInt(inputs[1]) - 1;
                 GameData progress = games.games().get(gameIndex);
+                currentGame = progress;
                 if(inputs[2].equalsIgnoreCase("black")){
                      request = new GameRequest(Color.BLACK, progress.gameID());
                      currentColor = "black";
@@ -197,7 +215,7 @@ public class ChessUI {
         }
     }
 
-    public void run() throws ResponseException{
+    public void run() throws ResponseException, IOException {
         Scanner scanner = new Scanner(System.in);
         System.out.print("Welcome to 240 Chess. Type Help to get started");
         System.out.printf("%n[LOGGED_OUT] >>> ");

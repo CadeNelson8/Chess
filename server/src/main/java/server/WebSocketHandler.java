@@ -117,7 +117,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         catch(InvalidMoveException i){
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, i.getMessage());
             connections.tellRoot(connection, message);
-
         }
         catch(UnauthorizedException u){
             Error message = new Error(ServerMessage.ServerMessageType.ERROR, u.getMessage());

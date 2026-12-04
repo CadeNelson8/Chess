@@ -21,6 +21,10 @@ public class ServerFacade {
         return status / 100 == 2;
     }
 
+    public AuthData getAuthData(){
+        return authData;
+    }
+
     public ListGameResult executeRequest(Object user, String method, String path, boolean needAuth) throws ResponseException{
         var request = HttpRequest.newBuilder()
                 .uri(URI.create(url + path))

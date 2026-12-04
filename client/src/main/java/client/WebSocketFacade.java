@@ -6,6 +6,7 @@ import java.net.URISyntaxException;
 
 import com.google.gson.Gson;
 import jakarta.websocket.*;
+import websocket.commands.UserGameCommand;
 import websocket.messages.Notification;
 
 public class WebSocketFacade extends Endpoint{
@@ -31,7 +32,17 @@ public class WebSocketFacade extends Endpoint{
         }
     }
 
+    public void sendCommand(UserGameCommand command) throws IOException {
+        if(session == null ){
+            throw new IllegalStateException("websocket is not connected");
+        }
+        Gson gson = new Gson();
+        String json = gson.toJson(command);
+        session.getBasicRemote().sendText(json);
+    }
+
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {
+
     }
 }
