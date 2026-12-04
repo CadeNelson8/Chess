@@ -2,6 +2,8 @@ package client;
 
 
 import chess.ChessBoard;
+import chess.ChessMove;
+import chess.ChessPosition;
 import model.*;
 import websocket.commands.UserGameCommand;
 import websocket.messages.Notification;
@@ -20,7 +22,7 @@ public class ChessUI {
     private static boolean loggedIn = false;
     private ListGameResult games;
     private final WebSocketFacade wsFacade;
-    private final NotificationObserver observer;
+    private ClientNotificationObserver observer;
     private ChessBoard currentBoard;
     String currentColor = "";
     GameData currentGame;
@@ -36,7 +38,6 @@ public class ChessUI {
             }
         });
         wsFacade = new WebSocketFacade(url, observer);
-
     }
 
     public void printGameList(ListGameResult entry){
@@ -69,6 +70,106 @@ public class ChessUI {
         return true;
     }
 
+    public void joinGame(String[] inputs){
+        try {
+            GameRequest request = new GameRequest(null, 0);
+            if(!verifyList(inputs)){
+                return;
+            }
+            int gameIndex = -1;
+            gameIndex = Integer.parseInt(inputs[1]) - 1;
+            GameData progress = games.games().get(gameIndex);
+            currentGame = progress;
+            if(inputs[2].equalsIgnoreCase("black")){
+                request = new GameRequest(Color.BLACK, progress.gameID());
+                currentColor = "black";
+            }
+            else if(inputs[2].equalsIgnoreCase("white")){
+                request = new GameRequest(Color.WHITE, progress.gameID());
+                currentColor = "white";
+            }
+            ChessBoard board = progress.game().getBoard();
+            facade.executeRequest(request, "put", "/game", false);
+            if(inputs[2].equalsIgnoreCase("black")){
+                blackBoard(board);
+            }
+            else if(inputs[2].equalsIgnoreCase("white")){
+                whiteBoard(board);
+            }
+            currentBoard = board;
+            System.out.println("game joined");
+        }
+        catch (ResponseException e){
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public ChessMove convertToMove(String first, String second){
+        if(first.length()!=2 || second.length()!=2){
+            return null;
+        }
+        char first_row = first.charAt(0);
+        int firstRow = 0;
+        switch(first_row){
+            case 'a':
+                firstRow = 1;
+                break;
+            case 'b':
+                firstRow = 2;
+                break;
+            case 'c':
+                firstRow = 3;
+                break;
+            case 'd': firstRow = 4;
+                break;
+            case 'e': firstRow = 5;
+                break;
+            case 'f': firstRow = 6;
+                break;
+            case 'g': firstRow = 7;
+                break;
+            case 'h': firstRow = 8;
+                break;
+        }
+
+        char first_col = first.charAt(1);
+        int firstCol = Character.getNumericValue(first_col);
+        char second_row = second.charAt(0);
+        int secondRow=0;
+        switch(second_row){
+            case 'a':
+                secondRow = 1;
+                break;
+            case 'b':
+                secondRow = 2;
+                break;
+            case 'c':
+                secondRow = 3;
+                break;
+            case 'd':
+                secondRow = 4;
+                break;
+            case 'e':
+                secondRow = 5;
+                break;
+            case 'f':
+                secondRow = 6;
+                break;
+            case 'g':
+                secondRow = 7;
+                break;
+            case 'h':
+                secondRow = 8;
+                break;
+        }
+        char second_col = second.charAt(1);
+        int secondCol = Character.getNumericValue(second_col);
+        ChessPosition one = new ChessPosition(firstCol, firstRow);
+        ChessPosition two = new ChessPosition(secondCol, secondRow);
+        ChessMove move = new ChessMove(one, two, null);
+        return move;
+    }
+
     public void loggedInProtocol(String[] inputs) throws IOException {
         if (inputs[0].equalsIgnoreCase("help") && inputs.length == 1){
             System.out.println("Commands: \n" +"create NAME - to start a new game\n"
@@ -76,7 +177,19 @@ public class ChessUI {
                     +"observe ID - observe a game\n" +"logout - leave a game\n"
                     +"quit - leave the chess server\n"
                     +"help - display commands\n"
+                    +"move a1 a2 - moves a chess piece from one position to another"
                     +"redraw - redraws the chess board");
+        }
+        else if (inputs[0].equalsIgnoreCase("move") && inputs.length == 3){
+            if(!(currentColor.equalsIgnoreCase("black") ||currentColor.equalsIgnoreCase("white"))){
+                System.out.println("you are not in a game");
+            }
+            else{
+                ChessMove move = convertToMove(inputs[1], inputs[2]);
+                AuthData auth = facade.getAuthData();
+                UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, auth.authToken(), currentGame.getID(), move);
+                wsFacade.sendCommand(command);
+            }
         }
         else if (inputs[0].equalsIgnoreCase("redraw") && inputs.length == 1){
             if(currentColor.equals("black")){
@@ -123,37 +236,7 @@ public class ChessUI {
             }
         }
         else if (inputs[0].equalsIgnoreCase("join") && inputs.length == 3){
-            try {
-                GameRequest request = new GameRequest(null, 0);
-                if(!verifyList(inputs)){
-                    return;
-                }
-                int gameIndex = -1;
-                gameIndex = Integer.parseInt(inputs[1]) - 1;
-                GameData progress = games.games().get(gameIndex);
-                currentGame = progress;
-                if(inputs[2].equalsIgnoreCase("black")){
-                     request = new GameRequest(Color.BLACK, progress.gameID());
-                     currentColor = "black";
-                }
-                else if(inputs[2].equalsIgnoreCase("white")){
-                     request = new GameRequest(Color.WHITE, progress.gameID());
-                     currentColor = "white";
-                }
-                ChessBoard board = progress.game().getBoard();
-                facade.executeRequest(request, "put", "/game", false);
-                if(inputs[2].equalsIgnoreCase("black")){
-                    blackBoard(board);
-                }
-                else if(inputs[2].equalsIgnoreCase("white")){
-                    whiteBoard(board);
-                }
-                currentBoard = board;
-                System.out.println("game joined");
-            }
-            catch (ResponseException e){
-                System.out.println(e.getMessage());
-            }
+            joinGame(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("observe") && inputs.length == 2){
             if(!verifyList(inputs)){
@@ -205,6 +288,7 @@ public class ChessUI {
                 facade.executeRequest(user, "post", "/session", true);
                 System.out.println("Enjoy your game, "+user.username()+"!");
                 loggedIn = true;
+                observer.setUsername(user.username());
             }
             catch (ResponseException e){
                 System.out.println(e.getMessage());

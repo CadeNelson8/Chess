@@ -88,6 +88,9 @@ public class ChessGame {
      * @throws InvalidMoveException if move is invalid
      */
     public void makeMove(ChessMove move) throws InvalidMoveException {
+        if(move == null){
+            throw new InvalidMoveException("There is no piece at that start position");
+        }
         ChessPosition p = new ChessPosition(move.getStartPosition().getRow(), move.getStartPosition().getColumn());
         ChessPiece piece = board.getPiece(p);
         if(piece ==null){

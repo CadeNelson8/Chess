@@ -8,6 +8,7 @@ import com.google.gson.Gson;
 import jakarta.websocket.*;
 import websocket.commands.UserGameCommand;
 import websocket.messages.Notification;
+import websocket.messages.ServerMessage;
 
 public class WebSocketFacade extends Endpoint{
     Session session;
@@ -24,8 +25,8 @@ public class WebSocketFacade extends Endpoint{
 
             // Set incoming message handler
             this.session.addMessageHandler(String.class, message -> {
-                Notification notification = new Gson().fromJson(message, Notification.class);
-                notificationObserver.notify(notification);
+                ServerMessage notice = new Gson().fromJson(message, ServerMessage.class);
+                notificationObserver.notify(notice);
             });
         } catch (DeploymentException | IOException | URISyntaxException ex) {
             throw new ResponseException(ResponseException.Code.ServerError, ex.getMessage());

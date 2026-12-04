@@ -19,19 +19,6 @@ public class WhiteBoard {
 
     public static void blackBoard(ChessBoard board){
         header(" hgfedcba ");
-        rowW(8, board);
-        rowB(7, board);
-        rowW(6, board);
-        rowB(5, board);
-        rowW(4, board);
-        rowB(3, board);
-        rowW(2, board);
-        rowB(1, board);
-        header(" hgfedcba ");
-    }
-
-    public static void whiteBoard(ChessBoard board){
-        header(" abcdefgh ");
         rowW(1, board);
         rowB(2, board);
         rowW(3, board);
@@ -40,6 +27,19 @@ public class WhiteBoard {
         rowB(6, board);
         rowW(7, board);
         rowB(8, board);
+        header(" hgfedcba ");
+    }
+
+    public static void whiteBoard(ChessBoard board){
+        header(" abcdefgh ");
+        rowW(8, board);
+        rowB(7, board);
+        rowW(6, board);
+        rowB(5, board);
+        rowW(4, board);
+        rowB(3, board);
+        rowW(2, board);
+        rowB(1, board);
         header(" abcdefgh ");
     }
 
