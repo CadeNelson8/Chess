@@ -41,7 +41,7 @@ public class ClientNotificationObserver implements NotificationObserver{
             }
             chessUI.currentGame = gameData;
             chessUI.currentBoard = gameData.game().getBoard();
-            System.out.println(message.message);
+
         }
         if(message.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION){
 

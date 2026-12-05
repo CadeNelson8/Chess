@@ -92,7 +92,7 @@ public class ChessUI {
             facade.executeRequest(request, "put", "/game", false);
             authData = facade.getAuthData();
             String message = authData.username() +" joined the game as "+currentColor;
-            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null, message);
+            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
             wsFacade.sendCommand(connect);
             currentBoard = board;
 
@@ -185,7 +185,7 @@ public class ChessUI {
             ChessMove move = new ChessMove(start, end, promote);
             authData = facade.getAuthData();
             String message = authData.username()+" moved from "+inputs[1]+" to "+inputs[2];
-            UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move, message);
+            UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
             wsFacade.sendCommand(command);
         }
     }
@@ -248,7 +248,7 @@ public class ChessUI {
                 if(scanner.nextLine().equalsIgnoreCase("yes")){
                     AuthData auth = facade.getAuthData();
                     String message = auth.username()+" resigned.";
-                    UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, auth.authToken(), currentGame.getID(), null, message);
+                    UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, auth.authToken(), currentGame.getID(), null);
                     wsFacade.sendCommand(command);
                 }
             }
@@ -258,7 +258,7 @@ public class ChessUI {
         }
         else if (inputs[0].equalsIgnoreCase("create") && inputs.length == 2&& !observing){
             try {
-                GameData user = new GameData(null,null, null, inputs[1], null);
+                GameData user = new GameData(GameData.generateID(),null, null, inputs[1], null);
                 facade.executeRequest(user, "post", "/game", false);
                 System.out.println(user.gameName()+" created");
             }
@@ -289,7 +289,7 @@ public class ChessUI {
             authData = facade.getAuthData();
             String user = authData.username();
             String message = user+" joined the game as an observer";
-            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null, message);
+            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
             wsFacade.sendCommand(connect);
             currentBoard = board;
             currentColor = "white";
@@ -305,7 +305,7 @@ public class ChessUI {
                     AuthData user = new AuthData(null, null);
                     facade.executeRequest(user, "delete", "/session", true);
                     String message = authData.username() + " left the game";
-                    UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null, message);
+                    UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
                     wsFacade.sendCommand(leave);
                     currentGame = null;
                     System.out.println("Logout successful");
