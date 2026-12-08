@@ -91,11 +91,9 @@ public class ChessUI {
             ChessBoard board = progress.game().getBoard();
             facade.executeRequest(request, "put", "/game", false);
             authData = facade.getAuthData();
-            String message = authData.username() +" joined the game as "+currentColor;
             UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
             wsFacade.sendCommand(connect);
             currentBoard = board;
-
         }
         catch (ResponseException e){
             System.out.println(e.getMessage());
@@ -198,14 +196,15 @@ public class ChessUI {
             if((end.getRow()==8&&Objects.equals(currentColor, "white"))||(end.getRow()==1&&Objects.equals(currentColor, "black"))){
                 Scanner scanner = new Scanner(System.in);
                 System.out.println("What piece do you want to replace your pawn? (queen, bishop, knight, rook)");
-                String piece = scanner.nextLine().toLowerCase();
-                switch(piece){
-                    case("queen"): return ChessPiece.PieceType.QUEEN;
-                    case("bishop"): return ChessPiece.PieceType.BISHOP;
-                    case("knight"): return ChessPiece.PieceType.KNIGHT;
-                    case("rook"): return ChessPiece.PieceType.ROOK;
-                    default: System.out.println("Invalid piece type");
-                            return null;
+                while(true){
+                    String piece = scanner.nextLine().toLowerCase();
+                    switch(piece){
+                        case("queen"): return ChessPiece.PieceType.QUEEN;
+                        case("bishop"): return ChessPiece.PieceType.BISHOP;
+                        case("knight"): return ChessPiece.PieceType.KNIGHT;
+                        case("rook"): return ChessPiece.PieceType.ROOK;
+                        default: System.out.println("Invalid piece type");
+                    }
                 }
             }
         }
@@ -218,6 +217,7 @@ public class ChessUI {
                     +"list - see all games\n" +"join ID WHITE/BLACK - join a game\n"
                     +"observe ID - observe a game\n" +"logout - leave a game\n"
                     +"quit - leave the chess server\n"
+                    +"leave - leave a game\n"
                     +"resign - forfiet a game\n"
                     +"help - display commands\n"
                     +"move a1 a2 - moves a chess piece from one position to another\n"
@@ -247,7 +247,6 @@ public class ChessUI {
                 Scanner scanner = new Scanner(System.in);
                 if(scanner.nextLine().equalsIgnoreCase("yes")){
                     AuthData auth = facade.getAuthData();
-                    String message = auth.username()+" resigned.";
                     UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.RESIGN, auth.authToken(), currentGame.getID(), null);
                     wsFacade.sendCommand(command);
                 }
@@ -287,8 +286,6 @@ public class ChessUI {
             currentGame = progress;
             ChessBoard board = progress.game().getBoard();
             authData = facade.getAuthData();
-            String user = authData.username();
-            String message = user+" joined the game as an observer";
             UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
             wsFacade.sendCommand(connect);
             currentBoard = board;
@@ -296,25 +293,33 @@ public class ChessUI {
             whiteBoard(currentBoard, null);
             observing = true;
         }
-        else if (inputs[0].equalsIgnoreCase("logout") && inputs.length == 1){
+        else if (inputs[0].equalsIgnoreCase("leave") && inputs.length == 1){
             if(!(currentColor.equalsIgnoreCase("black") ||currentColor.equalsIgnoreCase("white"))){
                 System.out.println("you are not in a game");
             }
-            else {
-                try {
-                    AuthData user = new AuthData(null, null);
-                    facade.executeRequest(user, "delete", "/session", true);
-                    String message = authData.username() + " left the game";
-                    UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
-                    wsFacade.sendCommand(leave);
-                    currentGame = null;
-                    System.out.println("Logout successful");
-                    loggedIn = false;
-                    currentBoard = null;
-                    currentColor = "";
-                } catch (ResponseException e) {
-                    System.out.println(e.getMessage());
-                }
+            else{
+                UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
+                wsFacade.sendCommand(leave);
+                authData = null;
+                currentGame = null;
+                System.out.println("You left the game");
+                currentBoard = null;
+                currentColor = "";
+            }
+        }
+        else if (inputs[0].equalsIgnoreCase("logout") && inputs.length == 1){
+            try {
+                AuthData user = new AuthData(null, null);
+                facade.executeRequest(user, "delete", "/session", true);
+                UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
+                wsFacade.sendCommand(leave);
+                currentGame = null;
+                System.out.println("Logout successful");
+                loggedIn = false;
+                currentBoard = null;
+                currentColor = "";
+            } catch (ResponseException e) {
+                System.out.println(e.getMessage());
             }
         }
         else{

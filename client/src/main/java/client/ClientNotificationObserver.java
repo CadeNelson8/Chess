@@ -3,6 +3,7 @@ package client;
 import chess.ChessBoard;
 import model.GameData;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.Notification;
 import websocket.messages.ServerMessage;
 
 import static client.WhiteBoard.blackBoard;
@@ -44,7 +45,8 @@ public class ClientNotificationObserver implements NotificationObserver{
 
         }
         if(message.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION){
-
+            Notification notice = (Notification)message;
+            System.out.println(notice.message);
         }
 
     }

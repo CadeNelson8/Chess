@@ -27,8 +27,6 @@ public class WebSocketFacade extends Endpoint{
 
             // Set incoming message handler
             this.session.addMessageHandler(String.class, message -> {
-                System.out.println(message);
-                System.out.println("Message above here");
                 ServerMessage notice = new Gson().fromJson(message, ServerMessage.class);
                 notice = switch (notice.getServerMessageType()){
                     case LOAD_GAME ->  new Gson().fromJson(message, LoadGameMessage.class);

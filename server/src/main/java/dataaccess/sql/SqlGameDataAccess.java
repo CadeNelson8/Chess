@@ -109,8 +109,8 @@ public class SqlGameDataAccess {
                         var whiteUsername = rs.getString("whiteUsername");
                         var blackUsername = rs.getString("blackUsername");
                         var gameName = rs.getString("gameName");
-                        var game = new Gson().fromJson(rs.getString("game"), ChessGame.class);
-                        new_game = new GameData(id, whiteUsername, blackUsername, gameName, game);
+                        var gameData = new Gson().fromJson(rs.getString("game"), GameData.class);
+                        new_game = new GameData(id, whiteUsername, blackUsername, gameName, gameData.game());
                     }
                     return new_game;
                 }
