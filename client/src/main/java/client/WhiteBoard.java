@@ -20,14 +20,14 @@ public class WhiteBoard {
 
     public static void blackBoard(ChessBoard board, Collection<ChessPosition> squares){
         header(" hgfedcba ");
-        rowW(1, board, squares);
-        rowB(2, board, squares);
-        rowW(3, board, squares);
-        rowB(4, board, squares);
-        rowW(5, board, squares);
-        rowB(6, board, squares);
-        rowW(7, board, squares);
-        rowB(8, board, squares);
+        rowWB(1, board, squares);
+        rowBB(2, board, squares);
+        rowWB(3, board, squares);
+        rowBB(4, board, squares);
+        rowWB(5, board, squares);
+        rowBB(6, board, squares);
+        rowWB(7, board, squares);
+        rowBB(8, board, squares);
         header(" hgfedcba ");
     }
 
@@ -42,6 +42,33 @@ public class WhiteBoard {
         rowW(2, board, squares);
         rowB(1, board, squares);
         header(" abcdefgh ");
+    }
+    private static void rowWB(int i, ChessBoard board, Collection<ChessPosition> squares){
+        edge(i);
+        printWhiteSquare(i,8, board, squares);
+        printBlackSquare(i,7, board, squares);
+        printWhiteSquare(i,6, board, squares);
+        printBlackSquare(i,5, board, squares);
+        printWhiteSquare(i,4, board, squares);
+        printBlackSquare(i,3, board, squares);
+        printWhiteSquare(i,2, board, squares);
+        printBlackSquare(i,1, board, squares);
+        edge(i);
+        System.out.println("\u001b[0m");
+    }
+
+    private static void rowBB(int i, ChessBoard board, Collection<ChessPosition> squares){
+        edge(i);
+        printBlackSquare(i,8, board, squares);
+        printWhiteSquare(i,7, board, squares);
+        printBlackSquare(i,6, board, squares);
+        printWhiteSquare(i,5, board, squares);
+        printBlackSquare(i,4, board, squares);
+        printWhiteSquare(i,3, board, squares);
+        printBlackSquare(i,2, board, squares);
+        printWhiteSquare(i,1, board, squares);
+        edge(i);
+        System.out.println("\u001b[0m");
     }
 
     private static void rowW(int i, ChessBoard board, Collection<ChessPosition> squares){

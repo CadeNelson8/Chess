@@ -83,47 +83,24 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     public String translateMove(ChessPosition pos, String color){
         String col = "";
-        if(color.equals("black")){
-            switch(pos.getColumn()){
-                case 1: col = "a";
-                    break;
-                case 2: col = "b";
-                    break;
-                case 3: col = "c";
-                    break;
-                case 4: col = "d";
-                    break;
-                case 5: col = "e";
-                    break;
-                case 6: col = "f";
-                    break;
-                case 7: col = "g";
-                    break;
-                case 8: col = "h";
-                    break;
-                default: return null;
-            }
-        }
-        else if(color.equals("white")){
-            switch(pos.getColumn()){
-                case 8: col = "a";
-                    break;
-                case 7: col = "b";
-                    break;
-                case 6: col = "c";
-                    break;
-                case 5: col = "d";
-                    break;
-                case 4: col = "e";
-                    break;
-                case 3: col = "f";
-                    break;
-                case 2: col = "g";
-                    break;
-                case 1: col = "h";
-                    break;
-                default: return null;
-            }
+        switch(pos.getColumn()){
+            case 1: col = "a";
+                break;
+            case 2: col = "b";
+                break;
+            case 3: col = "c";
+                break;
+            case 4: col = "d";
+                break;
+            case 5: col = "e";
+                break;
+            case 6: col = "f";
+                break;
+            case 7: col = "g";
+                break;
+            case 8: col = "h";
+                break;
+            default: return null;
         }
         String row = String.valueOf(pos.getRow());
         return col+row;

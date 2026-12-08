@@ -102,7 +102,7 @@ public class ChessUI {
         }
     }
 
-    public ChessPosition convertToPosition(String colRow, String color){
+    public ChessPosition convertToPosition(String colRow){
         if(colRow.length()!=2){
             return null;
         }
@@ -110,53 +110,30 @@ public class ChessUI {
         int col = 0;
         char rowChar = colRow.charAt(1);
         int row = Character.getNumericValue(rowChar);
-        if(color.equals("white")){
-            switch(column){
-                case 'a': col = 1;
-                    break;
-                case 'b': col = 2;
-                    break;
-                case 'c': col = 3;
-                    break;
-                case 'd': col = 4;
-                    break;
-                case 'e': col = 5;
-                    break;
-                case 'f': col = 6;
-                    break;
-                case 'g': col = 7;
-                    break;
-                case 'h': col = 8;
-                    break;
-                default: return null;
-            }
-        }
-        else if(color.equals("black")){
-            switch(column){
-                case 'a': col = 8;
-                    break;
-                case 'b': col = 7;
-                    break;
-                case 'c': col = 6;
-                    break;
-                case 'd': col = 5;
-                    break;
-                case 'e': col = 4;
-                    break;
-                case 'f': col = 3;
-                    break;
-                case 'g': col = 2;
-                    break;
-                case 'h': col = 1;
-                    break;
-                default: return null;
-            }
+        switch(column){
+            case 'a': col = 1;
+                break;
+            case 'b': col = 2;
+                break;
+            case 'c': col = 3;
+                break;
+            case 'd': col = 4;
+                break;
+            case 'e': col = 5;
+                break;
+            case 'f': col = 6;
+                break;
+            case 'g': col = 7;
+                break;
+            case 'h': col = 8;
+                break;
+            default: return null;
         }
         ChessPosition pos = new ChessPosition(row, col);
         return pos;
     }
     public void highlightEndpoint(String[] inputs){
-        ChessPosition pos = convertToPosition(inputs[1], currentColor);
+        ChessPosition pos = convertToPosition(inputs[1]);
         if(currentColor.equals("black") || currentColor.equals("white")) {
             GameData temp = currentGame;
             highlight(currentGame, currentColor, pos);
@@ -173,8 +150,8 @@ public class ChessUI {
             System.out.println("you are not in a game");
         }
         else{
-            ChessPosition start = convertToPosition(inputs[1], currentColor);
-            ChessPosition end = convertToPosition(inputs[2], currentColor);
+            ChessPosition start = convertToPosition(inputs[1]);
+            ChessPosition end = convertToPosition(inputs[2]);
             ChessPiece.PieceType promote = null;
             promote = checkPromotion(start, end);
             if(start==null || end== null){
@@ -182,7 +159,6 @@ public class ChessUI {
             }
             ChessMove move = new ChessMove(start, end, promote);
             authData = facade.getAuthData();
-            String message = authData.username()+" moved from "+inputs[1]+" to "+inputs[2];
             UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
             wsFacade.sendCommand(command);
         }
