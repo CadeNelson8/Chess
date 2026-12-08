@@ -187,6 +187,38 @@ public class ChessUI {
         return null;
     }
 
+    public void observe(String[] inputs) throws IOException {
+        if(!verifyList(inputs)){
+            return;
+        }
+        int gameIndex = Integer.parseInt(inputs[1]) - 1;
+        GameData progress = games.games().get(gameIndex);
+        currentGame = progress;
+        ChessBoard board = progress.game().getBoard();
+        authData = facade.getAuthData();
+        UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
+        wsFacade.sendCommand(connect);
+        currentBoard = board;
+        currentColor = "white";
+        whiteBoard(currentBoard, null);
+        observing = true;
+    }
+
+    public void leave() throws IOException {
+        if(!(currentColor.equalsIgnoreCase("black") ||currentColor.equalsIgnoreCase("white"))){
+            System.out.println("you are not in a game");
+        }
+        else{
+            UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
+            wsFacade.sendCommand(leave);
+            authData = null;
+            currentGame = null;
+            System.out.println("You left the game");
+            currentBoard = null;
+            currentColor = "";
+        }
+    }
+
     public void loggedInProtocol(String[] inputs) throws IOException {
         if (inputs[0].equalsIgnoreCase("help") && inputs.length == 1){
             System.out.println("Commands: \n" +"create NAME - to start a new game\n"
@@ -254,34 +286,10 @@ public class ChessUI {
             joinGame(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("observe") && inputs.length == 2){
-            if(!verifyList(inputs)){
-                return;
-            }
-            int gameIndex = Integer.parseInt(inputs[1]) - 1;
-            GameData progress = games.games().get(gameIndex);
-            currentGame = progress;
-            ChessBoard board = progress.game().getBoard();
-            authData = facade.getAuthData();
-            UserGameCommand connect = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authData.authToken(), currentGame.gameID(), null);
-            wsFacade.sendCommand(connect);
-            currentBoard = board;
-            currentColor = "white";
-            whiteBoard(currentBoard, null);
-            observing = true;
+            observe(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("leave") && inputs.length == 1){
-            if(!(currentColor.equalsIgnoreCase("black") ||currentColor.equalsIgnoreCase("white"))){
-                System.out.println("you are not in a game");
-            }
-            else{
-                UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
-                wsFacade.sendCommand(leave);
-                authData = null;
-                currentGame = null;
-                System.out.println("You left the game");
-                currentBoard = null;
-                currentColor = "";
-            }
+            leave();
         }
         else if (inputs[0].equalsIgnoreCase("logout") && inputs.length == 1){
             try {
