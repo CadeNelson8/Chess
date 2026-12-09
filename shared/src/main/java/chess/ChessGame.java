@@ -98,6 +98,7 @@ public class ChessGame {
         }
         TeamColor color = piece.getTeamColor();
         if(color!=teamTurn){
+            System.out.println("It is not your turn");
             throw new InvalidMoveException("It is not this team's turn");
         }
         if(isInCheckmate(color)){

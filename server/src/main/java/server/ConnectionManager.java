@@ -1,5 +1,6 @@
 package server;
 
+import websocket.messages.Error;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
@@ -26,7 +27,8 @@ public class ConnectionManager {
             visitors.remove(connection);
         }
         try {
-            connection.send(message.toJson());
+            String msg = message.toJson();
+            connection.send(msg);
         } catch (IOException ex) {
             visitors.remove(connection);
         }

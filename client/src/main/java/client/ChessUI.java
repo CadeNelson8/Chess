@@ -1,10 +1,7 @@
 package client;
 
 
-import chess.ChessBoard;
-import chess.ChessMove;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 import model.*;
 import websocket.commands.UserGameCommand;
 import java.io.IOException;
@@ -110,6 +107,9 @@ public class ChessUI {
         int col = 0;
         char rowChar = colRow.charAt(1);
         int row = Character.getNumericValue(rowChar);
+        if(row<0 || row>8){
+            return null;
+        }
         switch(column){
             case 'a': col = 1;
                 break;
@@ -133,16 +133,31 @@ public class ChessUI {
         return pos;
     }
     public void highlightEndpoint(String[] inputs){
-        ChessPosition pos = convertToPosition(inputs[1]);
-        if(currentColor.equals("black") || currentColor.equals("white")) {
-            GameData temp = currentGame;
-            highlight(currentGame, currentColor, pos);
-            currentGame = temp;
-            currentBoard = temp.game().getBoard();
+        if(inputs[1].length()!=2){
+            System.out.println("Invalid input");
         }
         else{
-            System.out.println("you are not in a game");
+            ChessPosition pos = convertToPosition(inputs[1]);
+            if(pos == null){
+                System.out.println("Invalid input");
+                return;
+            }
+            ChessPiece piece = currentBoard.getPiece(pos);
+            if(piece == null){
+                System.out.println("There is no piece at that location");
+                return;
+            }
+            else if(currentColor.equals("black") || currentColor.equals("white")) {
+                GameData temp = currentGame;
+                highlight(currentGame, currentColor, pos);
+                currentGame = temp;
+                currentBoard = temp.game().getBoard();
+            }
+            else{
+                System.out.println("you are not in a game");
+            }
         }
+
     }
 
     public void moveEndpoint(String[] inputs) throws IOException {
@@ -151,16 +166,31 @@ public class ChessUI {
         }
         else{
             ChessPosition start = convertToPosition(inputs[1]);
+            ChessPiece piece = currentBoard.getPiece(start);
+            if(currentGame.game().getTeamTurn()== ChessGame.TeamColor.WHITE && piece.getTeamColor()!=ChessGame.TeamColor.WHITE){
+                System.out.println("That is not your piece");
+            }
+            else if(currentGame.game().getTeamTurn()== ChessGame.TeamColor.BLACK && piece.getTeamColor()!=ChessGame.TeamColor.BLACK){
+                System.out.println("That is not your piece");
+            }
             ChessPosition end = convertToPosition(inputs[2]);
             ChessPiece.PieceType promote = null;
             promote = checkPromotion(start, end);
             if(start==null || end== null){
                 System.out.println("Please enter a valid move");
             }
+
             ChessMove move = new ChessMove(start, end, promote);
             authData = facade.getAuthData();
+
             UserGameCommand command = new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authData.authToken(), currentGame.getID(), move);
             wsFacade.sendCommand(command);
+            if(currentGame.game().getTeamTurn()== ChessGame.TeamColor.WHITE && currentColor!="white"){
+                System.out.println("It is not your turn");
+            }
+            else if(currentGame.game().getTeamTurn()== ChessGame.TeamColor.BLACK && currentColor!="black"){
+                System.out.println("It is not your turn");
+            }
         }
     }
 
@@ -211,11 +241,9 @@ public class ChessUI {
         else{
             UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
             wsFacade.sendCommand(leave);
-            authData = null;
-            currentGame = null;
+
             System.out.println("You left the game");
-            currentBoard = null;
-            currentColor = "";
+
         }
     }
 
@@ -232,7 +260,7 @@ public class ChessUI {
                     +"highlight a1 - highlights squares a piece can move to\n"
                     +"redraw - redraws the chess board");
         }
-        else if (inputs[0].equalsIgnoreCase("highlight") && inputs.length == 2 && !observing){
+        else if (inputs[0].equalsIgnoreCase("highlight") && inputs.length == 2){
             highlightEndpoint(inputs);
         }
         else if (inputs[0].equalsIgnoreCase("move") && inputs.length == 3&& !observing){
@@ -297,7 +325,10 @@ public class ChessUI {
                 facade.executeRequest(user, "delete", "/session", true);
                 UserGameCommand leave = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), currentGame.gameID(), null);
                 wsFacade.sendCommand(leave);
-                currentGame = null;
+                if(currentGame!=null){
+                    currentGame = null;
+                }
+
                 System.out.println("Logout successful");
                 loggedIn = false;
                 currentBoard = null;
